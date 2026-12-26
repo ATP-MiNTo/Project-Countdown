@@ -1,0 +1,115 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  TAURI_CLI_VERSION: 2.13.1
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          rustup default stable
+      - name: Tag matches the version
+        run: |
+          $packages = (cargo metadata --no-deps --locked --format-version 1 | ConvertFrom-Json).packages
+          $version = ($packages | Where-Object name -eq 'countdown').version
+          if ($env:GITHUB_REF_NAME -cne "v$version") {
+            Write-Output "::error::The tag does not match version $version in Cargo.toml."
+            exit 1
+          }
+          "VERSION=$version" >> $env:GITHUB_ENV
+      - name: Signing
+        id: signing
+        env:
+          HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: |
+          $config = Get-Content src-tauri/tauri.updater.conf.json -Raw | ConvertFrom-Json
+          $pubkey = $config.plugins.updater.pubkey
+          if (-not $pubkey -or $pubkey.Contains('REPLACE_WITH_UPDATER_PUBLIC_KEY')) {
+            Write-Output "::warning::No updater public key yet. Releasing an unsigned installer without latest.json."
+            "signed=false" >> $env:GITHUB_OUTPUT
+          } elseif ($env:HAS_KEY -ne 'true') {
+            Write-Output "::error::The updater public key is set but the secret TAURI_SIGNING_PRIVATE_KEY is missing."
+            exit 1
+          } else {
+            "signed=true" >> $env:GITHUB_OUTPUT
+          }
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Tests
+        run: cargo test --workspace --locked
+      - name: Tauri CLI
+        run: cargo install tauri-cli --version "$env:TAURI_CLI_VERSION" --locked
+      - name: Installer
+        if: steps.signing.outputs.signed == 'false'
+        run: cargo tauri build --bundles nsis -- --locked
+      - name: Signed installer
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: cargo tauri build --bundles nsis --config src-tauri/tauri.updater.conf.json -- --locked
+      - name: Release files
+        env:
+          SIGNED: ${{ steps.signing.outputs.signed }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $found = @(Get-ChildItem target/release/bundle/nsis -Filter "*_$($env:VERSION)_*-setup.exe")
+          if ($found.Count -ne 1) { throw "Expected one installer, found $($found.Count)." }
+          # GitHub turns spaces in asset names into dots, so use dashes.
+          $name = $found[0].Name.Replace(' ', '-')
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item $found[0].FullName "dist/$name"
+          if ($env:SIGNED -eq 'true') {
+            $sig = "$($found[0].FullName).sig"
+            Copy-Item $sig "dist/$name.sig"
+            [ordered]@{
+              version   = $env:VERSION
+              pub_date  = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")
+              platforms = @{
+                'windows-x86_64' = [ordered]@{
+                  signature = (Get-Content $sig -Raw).Trim()
+                  url       = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/$name"
+                }
+              }
+            } | ConvertTo-Json -Depth 4 | Set-Content dist/latest.json -Encoding utf8NoBOM
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: dist
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes

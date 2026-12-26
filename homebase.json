@@ -1,0 +1,16 @@
+{
+  "protocol": 1,
+  "id": "countdown",
+  "name": "Project Countdown",
+  "branch": "main",
+  "start": {
+    "unix": ["sh", "scripts/start.sh"],
+    "windows": ["cmd", "/c", "scripts\\start.cmd"]
+  },
+  "health": "/health",
+  "open": "/homebase/open",
+  "desktop": {
+    "windows": "%LOCALAPPDATA%\\Project Countdown\\countdown.exe",
+    "update": "homebase"
+  }
+}

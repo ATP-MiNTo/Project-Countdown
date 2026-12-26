@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Countdown</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<span id="dry-run" class="badge" hidden>Dry run</span>
+<p id="notice" class="notice" role="alert" hidden>Could not keep the PC awake. It may sleep before the timer ends.</p>
+
+<main id="screens">
+  <section id="setup" class="screen setup" aria-label="Set the timer" hidden>
+    <div class="pair" role="group" aria-label="Action">
+      <button type="button" id="pick-hibernate" class="choice" aria-pressed="true">Hibernate</button>
+      <button type="button" id="pick-shutdown" class="choice" aria-pressed="false">Shutdown</button>
+    </div>
+    <div class="preset">
+      <label for="preset">Preset</label>
+      <input id="preset" type="range" min="0" max="60" step="5" value="15">
+      <div class="marks" aria-hidden="true">
+        <span class="m15">15 min</span><span class="m30">30 min</span><span class="m45">45 min</span><span class="m60">60 min</span>
+      </div>
+    </div>
+    <div class="boxes">
+      <div class="box"><label for="hh">Hours</label><input id="hh" inputmode="numeric" autocomplete="off" value="00"></div>
+      <span class="colon" aria-hidden="true">:</span>
+      <div class="box"><label for="mm">Minutes</label><input id="mm" inputmode="numeric" autocomplete="off" value="15"></div>
+      <span class="colon" aria-hidden="true">:</span>
+      <div class="box"><label for="ss">Seconds</label><input id="ss" inputmode="numeric" autocomplete="off" value="00"></div>
+    </div>
+    <label id="force-row" class="check" hidden><input type="checkbox" id="force" checked><span>Force close apps still open after 30 seconds</span></label>
+    <p id="setup-note" class="note" role="status" hidden></p>
+    <div class="update">
+      <span id="update-text" role="status"></span>
+      <button type="button" id="update-button" hidden>Update</button>
+    </div>
+    <div class="pair bottom">
+      <button type="button" id="quit" class="cancel">Cancel</button>
+      <button type="button" id="start" class="accent">Start</button>
+    </div>
+  </section>
+
+  <section id="countdown" class="screen split" aria-label="Countdown" hidden>
+    <div class="dial">
+      <div class="ring">
+        <svg width="272" height="272" viewBox="0 0 272 272" aria-hidden="true">
+          <circle cx="136" cy="136" r="124" class="track"></circle>
+          <circle cx="136" cy="136" r="124" class="arc" id="arc" transform="rotate(-90 136 136)"></circle>
+        </svg>
+        <div class="readout">
+          <span id="head" class="head"></span>
+          <span id="time" class="time" role="timer"></span>
+          <span id="at" class="at"></span>
+        </div>
+      </div>
+      <button type="button" id="pill" class="pill" aria-pressed="true"><span class="dot" aria-hidden="true"></span><span id="pill-text"></span></button>
+    </div>
+    <div class="actions">
+      <div class="pair">
+        <button type="button" id="add5">+5 min</button>
+        <button type="button" id="add15">+15 min</button>
+      </div>
+      <button type="button" id="pause">Pause</button>
+      <button type="button" id="cancel" class="cancel primary">Cancel timer</button>
+    </div>
+  </section>
+
+  <section id="closing" class="screen closing" aria-labelledby="closing-title" hidden>
+    <div>
+      <h1 id="closing-title">Closing your apps</h1>
+      <p class="muted">The app is currently closing your apps</p>
+    </div>
+    <div class="bar"><div id="closing-bar" class="fill"></div></div>
+    <ul id="apps" class="apps"></ul>
+    <button type="button" id="cancel-shutdown" class="cancel primary bottom">Cancel shutdown</button>
+  </section>
+
+  <section id="message" class="screen message" aria-labelledby="message-title" hidden>
+    <div class="body" role="status">
+      <h1 id="message-title"></h1>
+      <p id="message-text" class="muted"></p>
+      <code id="message-command" hidden></code>
+      <p id="message-hint" hidden></p>
+    </div>
+    <div id="message-buttons" class="pair">
+      <button type="button" id="message-close">Close</button>
+      <button type="button" id="message-cancel" class="cancel primary">Cancel timer</button>
+      <button type="button" id="message-dismiss" class="primary"></button>
+    </div>
+  </section>
+</main>
+
+<div id="scrim" class="scrim" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <h1 id="dialog-title"></h1>
+    <div class="bar"><div id="dialog-bar" class="fill"></div></div>
+    <div class="pair">
+      <button type="button" id="dialog-pause">Pause</button>
+      <button type="button" id="dialog-cancel" class="cancel primary">Cancel timer</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
