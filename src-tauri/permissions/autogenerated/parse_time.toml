@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-parse-time"
+description = "Enables the parse_time command without any pre-configured scope."
+commands.allow = ["parse_time"]
+
+[[permission]]
+identifier = "deny-parse-time"
+description = "Denies the parse_time command without any pre-configured scope."
+commands.deny = ["parse_time"]

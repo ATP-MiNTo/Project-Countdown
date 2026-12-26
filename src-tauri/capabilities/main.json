@@ -1,0 +1,20 @@
+{
+  "identifier": "main",
+  "description": "What the app's own window may do",
+  "local": true,
+  "windows": ["main"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-get-state",
+    "allow-start",
+    "allow-pause",
+    "allow-resume",
+    "allow-add-time",
+    "allow-cancel",
+    "allow-dismiss",
+    "allow-parse-time",
+    "allow-quit",
+    "allow-start-update"
+  ]
+}
